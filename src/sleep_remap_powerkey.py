@@ -13,6 +13,14 @@ from sleep_display_control import toggle_display
 EVENT_DEVICE = find_power_key()
 KEY_POWER = 116
 HOLD_TRIGGER_SEC = float(os.environ.get("HOLD_TRIGGER_SEC") or 0.7)
+POWER_CONTROL_TRIGGER = os.environ.get("POWER_CONTROL_TRIGGER") or "backlight"
+if POWER_CONTROL_TRIGGER not in ("backlight", "powerkey", "manual"):
+    raise ValueError(
+        "POWER_CONTROL_TRIGGER must be 'backlight', 'powerkey', or 'manual'"
+    )
+
+if POWER_CONTROL_TRIGGER == "powerkey":
+    from sleep_power_control import control_by_current_screen_state
 
 
 def timer_input_power_task(device):
@@ -64,6 +72,8 @@ with open(EVENT_DEVICE, "rb") as f:
                             ):
                                 input_power_timer.cancel()
                                 toggle_display()
+                                if POWER_CONTROL_TRIGGER == "powerkey":
+                                    control_by_current_screen_state()
 
     finally:
         epoll.unregister(f.fileno())
