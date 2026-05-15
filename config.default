@@ -20,6 +20,13 @@
 # default no
 #DISABLE_POWER_OFF_KB=yes
 
+### POWER_CONTROL_TRIGGER --- [backlight/powerkey/manual] --- Power-saving trigger
+###  - backlight: monitor backlight bl_power changes, including idle screen off
+###  - powerkey: only apply power-saving state after power-key display toggles
+###  - manual: only apply power-saving state after manual sleep_display_control toggles
+# default backlight
+#POWER_CONTROL_TRIGGER=manual
+
 ### DISABLE_CPU_MIN_FREQ --- [yes/no] --- Disable set cpu freq max to min
 # default no
 #DISABLE_CPU_MIN_FREQ=yes

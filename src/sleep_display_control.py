@@ -6,6 +6,14 @@ from find_backlight import find_backlight
 
 
 DISABLE_POWER_OFF_DRM = os.environ.get("DISABLE_POWER_OFF_DRM") == "yes"
+POWER_CONTROL_TRIGGER = os.environ.get("POWER_CONTROL_TRIGGER") or "backlight"
+if POWER_CONTROL_TRIGGER not in ("backlight", "powerkey", "manual"):
+    raise ValueError(
+        "POWER_CONTROL_TRIGGER must be 'backlight', 'powerkey', or 'manual'"
+    )
+
+if POWER_CONTROL_TRIGGER == "manual":
+    from sleep_power_control import control_by_current_screen_state
 
 drm_panel_path = find_drm_panel()
 framebuffer_path = find_framebuffer()
@@ -61,6 +69,9 @@ def toggle_display():
                 f.write("4")
 
         print(f"panel status: {screen_state} to {'0' if screen_state == '4' else '4'}")
+
+        if POWER_CONTROL_TRIGGER == "manual":
+            control_by_current_screen_state()
 
     except Exception as e:
         print(f"error occured: {e}")

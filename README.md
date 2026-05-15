@@ -80,6 +80,7 @@ Configuration file: `/etc/uconsole-sleep/config`
 | `SAVING_CPU_FREQ` | `100,100` | CPU frequency (MHz) `<min,max>` applied during power saving |
 | `DISABLE_POWER_OFF_DRM` | `no` | Disable turning off DRM on sleep (set `yes` if screen recovery has issues) |
 | `DISABLE_POWER_OFF_KB` | `no` | Disable turning off keyboard on sleep (set `yes` to allow keyboard to control its backlight) |
+| `POWER_CONTROL_TRIGGER` | `backlight` | Select power-saving trigger: `backlight` monitors `bl_power`; `powerkey` only applies power-saving state after power-key display toggles; `manual` only applies power-saving state after manual `sleep_display_control` toggles |
 | `DISABLE_CPU_MIN_FREQ` | `no` | Disable setting CPU max frequency to minimum during sleep |
 
 ## More Information

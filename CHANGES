@@ -1,4 +1,5 @@
 Ver1.4
+  - add POWER_CONTROL_TRIGGER config to allow power saving only after explicit display toggles
   - drop usage of `pyinstaller` (services are now shell wrappers, not compiled binaries)
   - replace inotify simple with inotify
   - source files extracted to `src/` - no longer inlined as heredocs
