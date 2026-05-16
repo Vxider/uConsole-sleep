@@ -1,4 +1,6 @@
+import errno
 import os
+import socket
 import time
 import inotify.adapters
 import inotify.constants
@@ -7,6 +9,7 @@ import inotify.constants
 from find_backlight import find_backlight
 from find_internal_kb import find_internal_kb
 
+CONTROL_SOCKET = "/run/uconsole-sleep/control.sock"
 SAVING_CPU_FREQ = os.environ.get("SAVING_CPU_FREQ")
 DISABLE_POWER_OFF_KB = os.environ.get("DISABLE_POWER_OFF_KB") == "yes"
 DISABLE_CPU_MIN_FREQ = os.environ.get("DISABLE_CPU_MIN_FREQ") == "yes"
@@ -44,9 +47,14 @@ def control_by_state(state):
                 f.write(default_cpu_freq_min)
             print(f"cpu freq min: {default_cpu_freq_min}")
         if not DISABLE_POWER_OFF_KB:
-            with open(os.path.join(usb_driver_path, "bind"), "w") as f:
-                f.write(kb_device_id)
-            print("kb power state: bind")
+            try:
+                with open(os.path.join(usb_driver_path, "bind"), "w") as f:
+                    f.write(kb_device_id)
+                print("kb power state: bind")
+            except OSError as e:
+                if e.errno != errno.EBUSY:
+                    raise
+                print("kb power state: already bound")
         with open(os.path.join(kb_device_path, "power/control"), "w") as f:
             f.write("on")
     else:
@@ -57,9 +65,14 @@ def control_by_state(state):
             with open(os.path.join(kb_device_path, "power/control"), "w") as f:
                 f.write("auto")
         else:
-            with open(os.path.join(usb_driver_path, "unbind"), "w") as f:
-                f.write(kb_device_id)
-            print("kb power state: unbind")
+            try:
+                with open(os.path.join(usb_driver_path, "unbind"), "w") as f:
+                    f.write(kb_device_id)
+                print("kb power state: unbind")
+            except OSError as e:
+                if e.errno != errno.ENODEV:
+                    raise
+                print("kb power state: already unbound")
         if not DISABLE_CPU_MIN_FREQ:
             with open(os.path.join(cpu_policy_path, "scaling_min_freq"), "w") as f:
                 f.write(saving_cpu_freq_min)
@@ -181,8 +194,40 @@ def idle_forever():
         time.sleep(3600)
 
 
+def serve_manual_control():
+    from sleep_display_control import toggle_display
+
+    init_power_control()
+    control_by_current_screen_state()
+    socket_dir = os.path.dirname(CONTROL_SOCKET)
+    os.makedirs(socket_dir, mode=0o755, exist_ok=True)
+
+    try:
+        os.unlink(CONTROL_SOCKET)
+    except FileNotFoundError:
+        pass
+
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.bind(CONTROL_SOCKET)
+        os.chmod(CONTROL_SOCKET, 0o666)
+        s.listen(1)
+        print(f"Listening on {CONTROL_SOCKET} for manual display control...")
+
+        while True:
+            conn, _ = s.accept()
+            with conn:
+                command = conn.recv(64).strip()
+                if command == b"toggle":
+                    toggle_display(apply_power_control=False)
+                    control_by_current_screen_state()
+                else:
+                    print(f"ignored unknown manual control command: {command!r}")
+
+
 if __name__ == "__main__":
-    if POWER_CONTROL_TRIGGER in ("powerkey", "manual"):
+    if POWER_CONTROL_TRIGGER == "manual":
+        serve_manual_control()
+    elif POWER_CONTROL_TRIGGER == "powerkey":
         idle_forever()
     else:
         monitor_backlight()

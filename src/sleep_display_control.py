@@ -1,4 +1,22 @@
 import os
+import socket
+import sys
+
+
+CONTROL_SOCKET = "/run/uconsole-sleep/control.sock"
+
+
+def request_toggle():
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.connect(CONTROL_SOCKET)
+        s.sendall(b"toggle\n")
+
+
+if __name__ == "__main__" and "--request-toggle" in sys.argv:
+    request_toggle()
+    sys.exit(0)
+
+
 import uinput
 from find_drm_panel import find_drm_panel
 from find_framebuffer import find_framebuffer
@@ -11,9 +29,6 @@ if POWER_CONTROL_TRIGGER not in ("backlight", "powerkey", "manual"):
     raise ValueError(
         "POWER_CONTROL_TRIGGER must be 'backlight', 'powerkey', or 'manual'"
     )
-
-if POWER_CONTROL_TRIGGER == "manual":
-    from sleep_power_control import control_by_current_screen_state
 
 drm_panel_path = find_drm_panel()
 framebuffer_path = find_framebuffer()
@@ -37,7 +52,7 @@ uinput_device = uinput.Device([uinput.KEY_SLEEP, uinput.KEY_WAKEUP])
 status_path = os.path.join(backlight_path, "bl_power")
 
 
-def toggle_display():
+def toggle_display(apply_power_control=True):
     global drm_panel_path
     global framebuffer_path
     global backlight_path
@@ -70,7 +85,9 @@ def toggle_display():
 
         print(f"panel status: {screen_state} to {'0' if screen_state == '4' else '4'}")
 
-        if POWER_CONTROL_TRIGGER == "manual":
+        if apply_power_control and POWER_CONTROL_TRIGGER == "manual":
+            from sleep_power_control import control_by_current_screen_state
+
             control_by_current_screen_state()
 
     except Exception as e:

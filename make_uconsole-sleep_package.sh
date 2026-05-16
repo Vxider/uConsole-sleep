@@ -28,6 +28,12 @@ cd /usr/local/lib/uconsole-sleep
 exec python3 -u sleep_remap_powerkey.py "$@"
 EOF
 
+cat << 'EOF' > uconsole-sleep/usr/local/bin/sleep_display_control
+#!/bin/bash
+cd /usr/local/lib/uconsole-sleep
+exec python3 -u sleep_display_control.py --request-toggle "$@"
+EOF
+
 cp "$SCRIPT_DIR/config.default" uconsole-sleep/etc/uconsole-sleep/config.default
 
 cp "$SCRIPT_DIR/services/sleep-power-control.service"  uconsole-sleep/etc/systemd/system/sleep-power-control.service
